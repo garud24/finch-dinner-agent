@@ -1,0 +1,7 @@
+finch.db
+.env
+finch_mock_server.py
+__pycache__/
+.venv/
+explore_*.py
+*_dump.txt
