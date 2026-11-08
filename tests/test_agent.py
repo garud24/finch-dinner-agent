@@ -47,16 +47,21 @@ class ChatGuardrails(unittest.TestCase):
         self.assertIn("still 2 short", text)
         for name in ("Aisha", "Noah"):
             self.assertNotIn(name, text)
-    
+
     def test_leaked_reasoning_is_stripped(self):
         leaked = "Okay, the user wants me to act as Finch...\n</think>\n\nJust one venue fits."
         self.assertEqual(agent.clean_reply(leaked), "Just one venue fits.")
         self.assertEqual(agent.clean_reply("<think>hmm</think> Hello."), "Hello.")
 
     def test_overly_long_model_reply_is_replaced(self):
-        self.assertEqual(agent.safe("word " * 300, "FALLBACK", self.db), "FALLBACK")        
-    
+        self.assertEqual(agent.safe("word " * 300, "FALLBACK", self.db), "FALLBACK")
+
     def test_guest_count_question_answered_by_code(self):
         a = agent.count_answer("why only 9 guests?", self.db)
         for part in ("15 people", "2 are blocked", "3 don't have", "1 has no email", "9 ready"):
-            self.assertIn(part, a)    
+            self.assertIn(part, a)
+
+    def test_venue_question_answered_by_code(self):
+        self.assertIn("loud", agent.venue_answer("is Ballard quiet?", self.db))
+        self.assertIn("closed", agent.venue_answer("what about Lumen?", self.db))
+        self.assertIn("recommended", agent.venue_answer("tell me about Harbor & Pine", self.db))

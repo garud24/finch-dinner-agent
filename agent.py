@@ -204,10 +204,35 @@ def count_answer(text, conn):
             f"{'has' if no_email == 1 else 'have'} no email on file. "
             f"That leaves {len(g['invitable'])} ready to invite.")
 
+def venue_answer(text, conn):
+    """Questions naming a venue are answered from code, never the model."""
+    t = text.lower()
+    v = rules.venue_options(conn)
+    entries = ([(x, "ok", []) for x in v["verified"]]
+               + [(x, "check", i) for x, i in v["needs_confirmation"]]
+               + [(x, "out", [w]) for x, w in v["excluded"]])
+    for x, kind, reasons in entries:
+        key = x["name"].lower().replace("the ", "").split()[0]
+        if x["name"].lower() in t or re.search(rf"\b{re.escape(key)}\b", t):
+            if kind == "ok":
+                msg = (f"{x['name']} is recommended: private room for {x['capacity']}, "
+                       f"${x['price_high']} per person, described as quiet, and the listing says open.")
+            elif kind == "check":
+                msg = f"{x['name']} isn't recommended yet: {'; '.join(reasons)}. You could call them to check."
+            else:
+                msg = f"{x['name']} is ruled out: {reasons[0]}."
+            extra = [n for n in x["notes"] if "thursday" in n.lower()]
+            return msg + (f" Note: {extra[0]}." if extra else "")
+    return None
+
 def handle_question(text, conn, facts):
     c = find_contact(text, conn)
     if c:
         assistant(explain_contact(c, conn))
+        return
+    venue = venue_answer(text, conn)
+    if venue:
+        assistant(venue)
         return
     counted = count_answer(text, conn)
     if counted:
